@@ -1,0 +1,10 @@
+﻿stage,counties,state_units
+Outcome observed,3136,50
+Outcome and EC,3017,50
+Direct three-table match,3008,50
+Direct match complete (plan),2985,49
+Three-table match after recodes,3010,50
+Stable boundaries with three tables,2985,50
+Final spending sample,2962,49
+Common spending-score sample,2941,49
+Final score sample,2963,50
