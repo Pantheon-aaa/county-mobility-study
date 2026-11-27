@@ -1,0 +1,5 @@
+﻿model,best_penalty,inner_mae,holdout
+ridge_12,0.1,2.428277982440124,fixed_17_states
+lasso_12,0.1,2.413688786622026,fixed_17_states
+pathB_ridge,0.03,2.2709702261251983,fixed_17_states
+pathB_lasso,0.01,2.2397086578249294,fixed_17_states

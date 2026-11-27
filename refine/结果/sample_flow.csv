@@ -1,0 +1,7 @@
+﻿stage,counties,state_units
+Outcome observed,3136,50
+Outcome and EC,3017,50
+Three-table match after recodes,3010,50
+Stable boundaries with three tables,2985,50
+Final 12-feature sample,2962,49
+Score sensitivity sample (50 states),2963,50

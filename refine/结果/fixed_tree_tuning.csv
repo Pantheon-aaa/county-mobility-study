@@ -1,0 +1,3 @@
+﻿holdout,model,best_depth,best_rounds,inner_mae
+fixed_17_states,tree_12,2,240,2.300899591412939
+fixed_17_states,xgb_12,2,240,2.295267365699373
