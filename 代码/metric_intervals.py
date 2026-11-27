@@ -68,7 +68,8 @@ def fixed_split(data):
     tr, te = next(split.split(data, groups=data.state))
     training, test = data.iloc[tr], data.iloc[te]
     assert not set(training.state) & set(test.state)
-    predictions, _, settings = fit_split(training, test, "fixed_17_states")
+    predictions, tree_settings, settings = fit_split(training, test, "fixed_17_states")
+    save(pd.DataFrame(tree_settings), "fixed_tree_tuning")
     save(pd.DataFrame(settings), "fixed_penalty_tuning")
     return predictions
 

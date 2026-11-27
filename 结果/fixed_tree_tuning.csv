@@ -1,0 +1,17 @@
+﻿holdout,features,model,depth,trees,inner_mae,selected
+fixed_17_states,base,tree,2,80,2.924167179204325,False
+fixed_17_states,base,tree,2,160,2.92075689375429,True
+fixed_17_states,base,tree,3,80,2.927978981858044,False
+fixed_17_states,base,tree,3,160,2.946999684971057,False
+fixed_17_states,base,xgb,2,80,2.928925235883858,False
+fixed_17_states,base,xgb,2,160,2.918977348508675,True
+fixed_17_states,base,xgb,3,80,2.931438704375613,False
+fixed_17_states,base,xgb,3,160,2.951781945296937,False
+fixed_17_states,ec,tree,2,80,2.7533361532372016,False
+fixed_17_states,ec,tree,2,160,2.7406975761110015,True
+fixed_17_states,ec,tree,3,80,2.7602868857001286,False
+fixed_17_states,ec,tree,3,160,2.7835738054783707,False
+fixed_17_states,ec,xgb,2,80,2.7700579313172113,False
+fixed_17_states,ec,xgb,2,160,2.746148614397634,True
+fixed_17_states,ec,xgb,3,80,2.763860249220768,False
+fixed_17_states,ec,xgb,3,160,2.7704659274469505,False

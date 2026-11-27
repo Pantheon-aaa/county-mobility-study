@@ -75,7 +75,7 @@ def validation():
     all_counties=states.loc[states.state.eq("ALL")].iloc[0]
     st=states.loc[states.state.ne("ALL")].sort_values("tree_gain").reset_index(drop=True)
     fig,(a,b)=plt.subplots(1,2,figsize=(10.2,4),layout="constrained",width_ratios=[1,1.25])
-    for i,kind in enumerate(["ols","lasso","ridge","tree"]):
+    for i,kind in enumerate(["ols","lasso","ridge","tree","xgb"]):
         base, full = all_counties[kind+"_base"], all_counties[kind+"_ec"]
         a.plot([full,base], [i,i], color="#B9C2C8", lw=1.5, zorder=1)
         for value, color, label, offset, ha in [
@@ -84,8 +84,8 @@ def validation():
             a.scatter(value,i,s=45,c=color,label=label if i==0 else None,zorder=2)
             a.annotate(f"{value:.2f}",(value,i),xytext=(offset,0),textcoords="offset points",
                        ha=ha,va="center",fontsize=10,color=color)
-    a.set(yticks=range(4),yticklabels=["线性回归","Lasso","Ridge","梯度提升树"],
-          xlim=(2.48,3.54),ylim=(3.6,-1.25),xlabel="平均绝对误差（排名点）")
+    a.set(yticks=range(5),yticklabels=["线性回归","Lasso","Ridge","原提升树","XGBoost"],
+          xlim=(2.48,3.54),ylim=(4.6,-1.25),xlabel="平均绝对误差（排名点）")
     a.set_title("A  汇总所有留出县",loc="left",pad=10)
     a.legend(loc="upper center",ncol=2,fontsize=9,handlelength=1.0,columnspacing=.8)
     index=np.arange(len(st))
@@ -95,7 +95,7 @@ def validation():
     for n,label,shift,ha in [(0,"犹他州",(4,2),"left"),(len(st)-1,"北达科他州",(-5,2),"right")]:
         b.annotate(label,(n,st.tree_gain.iloc[n]),xytext=shift,textcoords="offset points",ha=ha,fontsize=9)
     b.set(xlabel="49 个州，按误差降幅排序",ylabel="加入友谊后 MAE 降低的排名点",xticks=[],ylim=(-2.05,3.2))
-    b.set_title("B  梯度提升树的各州表现",loc="left",pad=10)
+    b.set_title("B  原提升树的各州表现",loc="left",pad=10)
     finish(fig,"03_留州预测")
 
 

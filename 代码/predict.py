@@ -8,12 +8,13 @@ from sklearn.linear_model import Lasso, LinearRegression, Ridge
 from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
+from xgboost import XGBRegressor
 from prepare import FEATURES, EC, read_result, save
 
 DEPTHS = [2, 3]
 ROUNDS = [80, 160]
 PENALTIES = (0., .0001, .0003, .001, .003, .01, .03, .1, .3, 1., 3., 10.)
-FAMILIES = ("ols", "lasso", "ridge", "tree")
+FAMILIES = ("ols", "lasso", "ridge", "tree", "xgb")
 MODELS = [f"{family}_{suffix}" for family in FAMILIES for suffix in ("base", "ec")]
 
 
@@ -22,15 +23,25 @@ def boosting(depth, rounds):
              learning_rate=0.06, min_samples_leaf=25, early_stopping=False, random_state=141)
 
 
-def tune(x, y, states):
+def xgboost_model(depth, rounds):
+    return XGBRegressor(objective="reg:squarederror", tree_method="hist", max_depth=depth,
+                        n_estimators=rounds, learning_rate=.06, max_bin=64, min_child_weight=25,
+                        reg_lambda=1, subsample=1, colsample_bytree=1, n_jobs=1, random_state=141)
+
+
+def tune(x, y, states, builder=boosting):
     errors = {key: 0.0 for key in product(DEPTHS, ROUNDS)}
     for train, test in GroupKFold(n_splits=4).split(x, y, states):
         assert not set(states[train]) & set(states[test])
         for depth in DEPTHS:
-            fitted = boosting(depth, max(ROUNDS)).fit(x[train], y[train])
-            for iteration, predicted in enumerate(fitted.staged_predict(x[test]), start=1):
-                if iteration in ROUNDS:
-                    errors[depth, iteration] += np.abs(y[test] - predicted).sum()
+            fitted = builder(depth, max(ROUNDS)).fit(x[train], y[train])
+            if isinstance(fitted, XGBRegressor):
+                stages = ((n, fitted.predict(x[test], iteration_range=(0, n))) for n in ROUNDS)
+            else:
+                stages = ((n, pred) for n, pred in enumerate(fitted.staged_predict(x[test]), 1)
+                          if n in ROUNDS)
+            for iteration, predicted in stages:
+                errors[depth, iteration] += np.abs(y[test] - predicted).sum()
     scores = {key: value / len(y) for key, value in errors.items()}
     return min(scores, key=scores.get), scores
 
@@ -78,11 +89,12 @@ def fit_split(training, test, holdout):
         for family, values in reg_predictions.items():
             predictions[f"{family}_{suffix}"] = values
         penalty_records.extend(dict(holdout=holdout, features=suffix, **row) for row in records)
-        best, scores = tune(x, y, groups)
-        predictions["tree_" + suffix] = boosting(*best).fit(x, y).predict(xt)
-        tree_records.extend({"holdout": holdout, "features": suffix, "depth": k[0],
-                             "trees": k[1], "inner_mae": v, "selected": k == best}
-                            for k, v in scores.items())
+        for family, builder in [("tree", boosting), ("xgb", xgboost_model)]:
+            best, scores = tune(x, y, groups, builder)
+            predictions[f"{family}_{suffix}"] = builder(*best).fit(x, y).predict(xt).astype(float)
+            tree_records.extend({"holdout": holdout, "features": suffix, "model": family,
+                                 "depth": k[0], "trees": k[1], "inner_mae": v, "selected": k == best}
+                                for k, v in scores.items())
     return predictions, tree_records, penalty_records
 
 
