@@ -6,3 +6,5 @@
 *.png binary
 *.dta binary
 **/social_capital_county.csv binary
+**/usda_education.csv binary
+*.xls binary

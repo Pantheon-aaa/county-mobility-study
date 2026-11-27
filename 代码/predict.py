@@ -9,13 +9,14 @@ from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 from xgboost import XGBRegressor
-from prepare import FEATURES, EC, read_result, save
+from prepare import ADDED_TERMS, FEATURES, EC, read_result, save, with_rucc_indicators
 
 DEPTHS = [2, 3]
 ROUNDS = [80, 160]
 PENALTIES = (0., .0001, .0003, .001, .003, .01, .03, .1, .3, 1., 3., 10.)
 FAMILIES = ("ols", "lasso", "ridge", "tree", "xgb")
-MODELS = [f"{family}_{suffix}" for family in FAMILIES for suffix in ("base", "ec")]
+FEATURE_SETS = {"base": FEATURES, "ec": FEATURES + [EC], "nine": FEATURES + [EC] + ADDED_TERMS}
+MODELS = [f"{family}_{suffix}" for family in FAMILIES for suffix in FEATURE_SETS]
 
 
 def boosting(depth, rounds):
@@ -78,11 +79,12 @@ def penalized_predictions(x, y, xt, groups):
 
 def fit_split(training, test, holdout):
     assert set(training.state).isdisjoint(test.state)
+    training, test = with_rucc_indicators(training), with_rucc_indicators(test)
     predictions = test[["fips", "state", "rank"]].copy()
     tree_records, penalty_records = [], []
     groups = training.state.to_numpy()
     y = training["rank"].to_numpy()
-    for suffix, columns in [("base", FEATURES), ("ec", FEATURES + [EC])]:
+    for suffix, columns in FEATURE_SETS.items():
         x, xt = training[columns].to_numpy(), test[columns].to_numpy()
         predictions["ols_" + suffix] = LinearRegression().fit(x, y).predict(xt)
         reg_predictions, records = penalized_predictions(x, y, xt, groups)
@@ -129,6 +131,7 @@ def predict(n_jobs=4):
     by_state = scores.pivot(index="state", columns="model", values="mae")
     for family in FAMILIES:
         by_state[family+"_gain"] = by_state[family+"_base"] - by_state[family+"_ec"]
+        by_state[family+"_gain_6to9"] = by_state[family+"_ec"] - by_state[family+"_nine"]
     save(by_state.reset_index(), "state_mae")
 
 

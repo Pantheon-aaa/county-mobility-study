@@ -5,12 +5,13 @@ from itertools import combinations
 from sklearn.model_selection import GroupShuffleSplit
 from threadpoolctl import threadpool_limits
 
-from predict import FAMILIES, MODELS, fit_split
-from prepare import EC, FEATURES, read_result, save
+from predict import FAMILIES, MODELS, FEATURE_SETS, fit_split
+from prepare import EC, FEATURES, read_result, save, with_rucc_indicators
 
 COMPARISONS = [(f"{first}_{suffix}", f"{second}_{suffix}")
-               for suffix in ("base", "ec") for first, second in combinations(FAMILIES, 2)]
+               for suffix in FEATURE_SETS for first, second in combinations(FAMILIES, 2)]
 COMPARISONS += [(f"{family}_base", f"{family}_ec") for family in FAMILIES]
+COMPARISONS += [(f"{family}_ec", f"{family}_nine") for family in FAMILIES]
 DRAWS = 30000
 SEED = 20261127
 
@@ -76,15 +77,16 @@ def fixed_split(data):
 
 def explanatory_fit(data):
     # Removing state means is equivalent to fitting one intercept per state.
+    data = with_rucc_indicators(data)
     groups = list(data.groupby("state",sort=True))
     weights = np.vstack([np.ones(len(groups)),state_weights(len(groups),SEED)])
     n = weights @ np.array([len(frame) for _,frame in groups])
     y_by_state = [frame["rank"].to_numpy() for _,frame in groups]
     sst = weights @ [y @ y for y in y_by_state] - (weights @ [y.sum() for y in y_by_state])**2 / n
     within_ss = weights @ [np.sum((y-y.mean())**2) for y in y_by_state]
-    rows = []
+    rows, ec_draws = [], {}
     for model, terms in [("income_state", FEATURES[:1]), ("social_controls", FEATURES),
-                         ("full", FEATURES+[EC])]:
+                         ("full", FEATURE_SETS["ec"]), ("nine", FEATURE_SETS["nine"])]:
         moments, cross = [], []
         for (_,frame), y in zip(groups, y_by_state):
             x = frame[terms].to_numpy()
@@ -95,6 +97,8 @@ def explanatory_fit(data):
         gram = (weights @ np.reshape(moments,(len(groups),k*k))).reshape(-1,k,k)
         xy = weights @ np.array(cross)
         beta = np.linalg.solve(gram, xy[:,:,None])[:,:,0]
+        if EC in terms:
+            ec_draws[model] = beta[:,terms.index(EC)]
         sse = within_ss - (beta*xy).sum(axis=1)
         r2 = 1 - sse / sst
         # Each sampled state-block has its own intercept, including repeated blocks.
@@ -102,6 +106,10 @@ def explanatory_fit(data):
         for metric, values in [("R2",r2),("adjusted_R2",adjusted),("SSE",sse),
                                ("in_sample_RMSE",np.sqrt(sse/n))]:
             rows.append(dict(model=model, metric=metric, estimate=values[0], **interval(values[1:])))
+    # Compare slopes from the same state draws; positive means a larger adjusted slope.
+    change = ec_draws["nine"] - ec_draws["full"]
+    save(pd.DataFrame([dict(contrast="nine_minus_six", estimate=change[0], **interval(change[1:]))]),
+         "paired_ec_coefficient_change")
     return pd.DataFrame(rows)
 
 

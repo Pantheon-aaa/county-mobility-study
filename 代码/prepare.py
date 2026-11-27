@@ -11,7 +11,14 @@ RAW = ROOT / "数据" / "原始"
 RESULT = ROOT / "结果"
 FEATURES = ["log_income", "spending", "gini", "segregation", "single_mother"]
 EC = "ec_per_5pp"
+EDUCATION = "bachelors_pct_age25plus_1990"
+LABOR = "labor_force_pct_age16plus_2000"
+RUCC = "rucc_1993"
+RUCC_DUMMIES = [f"rucc_level_{code}" for code in range(1, 10)]
+ADDED_TERMS = [EDUCATION, LABOR, *RUCC_DUMMIES]
 HASHES = {
+    "usda_education.csv": "4348b20e6f3ed96265b191443cffb7366f6bc3a73f7cba49c5a41e748dae2b7b",
+    "usda_rucc1993.xls": "869d57a94bb1bbcc988888b7b8836b8dea2fcd6354b3c269ebfc88d99f2570ec",
     "county_outcomes_simple.dta": "18c4a709530cc9e340932ca4a93278996603447dd625d4eaf2e0a50a2ff92d89",
     "social_capital_county.csv": "69de384096214aad20d0739d522b3731d6fa9bee5cff32c66eb5df89b8fb3828",
     "online_table4.dta": "f40e26f0ce6decb5cbe9b2288e02958bb8ff4ffecb3a729b3f2e2d3d90a7aaaf",
@@ -57,6 +64,31 @@ def compare_name(name):
     return re.sub("[^a-z]", "", re.sub(r"\b(county|city)$", "", ascii_text.strip()))
 
 
+def with_rucc_indicators(data):
+    if not data[RUCC].isin(range(10)).all():
+        raise ValueError("Expected a 1993 USDA rural-urban code from 0 to 9")
+    return data.assign(**{name: data[RUCC].eq(code).astype(float)
+                          for code, name in enumerate(RUCC_DUMMIES, 1)})
+
+
+def add_historical_features(sample):
+    education = pd.read_csv(RAW / "usda_education.csv", dtype={"FIPS Code": str}, encoding="cp1252")
+    education = education.loc[education.Attribute.eq("Percent of adults with a bachelor's degree or higher, 1990")]
+    education = education.rename(columns={"FIPS Code": "fips", "Value": EDUCATION, "State": "edu_state"})
+    education["fips"] = education.fips.str.zfill(5)
+    rural = pd.read_excel(RAW / "usda_rucc1993.xls", dtype=str)
+    rural.columns = ["fips", "rural_state", "name", RUCC]
+    rural["fips"] = rural.fips.str.strip().str.zfill(5).replace({**RENAMES, "12025": "12086"})
+    rural[RUCC] = pd.to_numeric(rural[RUCC])
+    out = sample.merge(education[["fips", EDUCATION, "edu_state"]], how="left", validate="1:1", on="fips")
+    out = out.merge(rural[["fips", RUCC, "rural_state"]], how="left", validate="1:1", on="fips")
+    assert out.fips.tolist() == sample.fips.tolist() and out[RUCC].isin(range(10)).all()
+    assert out[EDUCATION].between(0,100).all() and out[LABOR].between(0,100).all()
+    for source_state in ("edu_state", "rural_state"):
+        assert out[source_state].str.strip().eq(out.state).all()
+    return out.drop(columns=["edu_state", "rural_state"])
+
+
 def prepare():
     RESULT.mkdir(exist_ok=True)
     for filename, expected in HASHES.items():
@@ -77,7 +109,8 @@ def prepare():
                "stateabbrv": "state", "hhinc00": "income", "ccd_exp_tot": "spending", "gini": "gini",
                "cs_fam_wkidsinglemom": "single_mother", "cs_race_theil_2000": "segregation",
                "score_r": "score", "cty_pop2000": "population2000"}
-    cov = pd.read_stata(RAW / "online_table4.dta", columns=list(columns)).rename(columns=columns)
+    cov = pd.read_stata(RAW / "online_table4.dta", columns=[*columns, "cs_labforce"]).rename(columns=columns)
+    cov[LABOR] = 100 * cov.pop("cs_labforce").astype(float)
     for key in ["cov_fips", "cov_fips_1990"]:
         cov[key] = cov[key].astype(int).astype(str).str.zfill(5)
     cov["log_income"] = np.log(cov.income)
@@ -118,7 +151,7 @@ def prepare():
     save(pd.DataFrame([{"stage": name, "counties": int(mask.sum()), "state_units": a.loc[mask,"fips"].str[:2].nunique()}
                        for name, mask in stages]), "sample_flow")
     save(a, "county_audit")
-    save(a.loc[a.main].copy(), "analysis_sample")
+    save(add_historical_features(a.loc[a.main].copy()), "analysis_sample")
     save(pd.DataFrame([{"fips": f, "event": event} for event, codes in EVENTS for f in codes.split()]), "geography_events")
 
 

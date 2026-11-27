@@ -5,7 +5,7 @@ import statsmodels.api as sm
 from scipy.stats import pearsonr
 from statsmodels.stats.outliers_influence import variance_inflation_factor
 from threadpoolctl import threadpool_limits
-from prepare import FEATURES, EC, read_result, save
+from prepare import ADDED_TERMS, FEATURES, EC, read_result, save, with_rucc_indicators
 
 
 def design(data, columns):
@@ -38,11 +38,12 @@ def joint(model, terms):
 
 
 def analyze():
-    data = read_result("analysis_sample")
+    data = with_rucc_indicators(read_result("analysis_sample"))
     audit = read_result("county_audit")
     features = FEATURES + [EC]
     summary, coefficients = [], []
-    for name, cols in [("income_state", FEATURES[:1]), ("social_controls", FEATURES), ("full", features)]:
+    for name, cols in [("income_state", FEATURES[:1]), ("social_controls", FEATURES),
+                       ("full", features), ("nine", features + ADDED_TERMS)]:
         m = fit(data, cols)
         summary.append(dict(model=name, n=len(data), states=data.state.nunique(), r2=m.rsquared,
                             adj_r2=m.rsquared_adj, sse=m.ssr))
@@ -51,7 +52,8 @@ def analyze():
     save(pd.DataFrame(coefficients), "coefficients")
     full = fit(data, features)
     base = fit(data, FEATURES)
-    statistics = [dict(test="four_social_controls", **joint(base, FEATURES[1:]))]
+    statistics = [dict(test="four_social_controls", **joint(base, FEATURES[1:])),
+                  dict(test="three_added_features", **joint(fit(data, features + ADDED_TERMS), ADDED_TERMS))]
     x = design(data, features)
     importance = []
     for term in features:

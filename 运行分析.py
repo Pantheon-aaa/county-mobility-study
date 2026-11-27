@@ -1,4 +1,4 @@
-"""Rebuild all tables and figures from the three frozen source files."""
+"""Rebuild all tables and figures from the frozen source files."""
 from pathlib import Path
 import subprocess
 import sys
