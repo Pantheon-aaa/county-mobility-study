@@ -1,0 +1,158 @@
+% !TeX program = xelatex
+\documentclass[tikz,border=0bp]{standalone}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+\setCJKmainfont[Path=../,BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\setmainfont[
+  Path=../,
+  Extension=.otf,
+  UprightFont=*-regular,
+  BoldFont=*-bold,
+  ItalicFont=*-italic,
+  BoldItalicFont=*-bolditalic
+]{texgyrepagella}
+
+\definecolor{paper}{HTML}{F8F6F2}
+\definecolor{insetbg}{HTML}{FCF9F5}
+\definecolor{barfill}{HTML}{A66353}
+\definecolor{brick}{HTML}{9C4732}
+\definecolor{baraccent}{HTML}{8B1E24}
+\definecolor{ink}{HTML}{492C28}
+\definecolor{soft}{HTML}{6E5349}
+\definecolor{mutedgray}{HTML}{8A817C}
+\definecolor{axiscol}{HTML}{9E7E71}
+\definecolor{gridcol}{HTML}{E9E0D6}
+
+\newcommand{\fs}[1]{\fontsize{#1bp}{#1bp}\selectfont}
+
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,line join=round,line cap=round,
+  every node/.style={inner sep=0pt,outer sep=0pt,text=ink}]
+\path[use as bounding box] (0,0) rectangle (420,156);
+\fill[paper] (0,0) rectangle (420,156);
+
+\node[font=\fs{9.0},text=brick] at (116.0,146) {偏度 28.10};
+\node[font=\fs{9.0},text=brick] at (328.0,146) {偏度 0.18};
+\draw[axiscol,line width=.55bp] (31.5,34.00)--(34.0,34.00);
+\node[anchor=east,font=\fs{7.0},text=soft] at (29.5,34.00) {0};
+\draw[gridcol,line width=.45bp] (34.0,59.50)--(198.0,59.50);
+\draw[axiscol,line width=.55bp] (31.5,59.50)--(34.0,59.50);
+\node[anchor=east,font=\fs{7.0},text=soft] at (29.5,59.50) {25};
+\draw[gridcol,line width=.45bp] (34.0,85.00)--(198.0,85.00);
+\draw[axiscol,line width=.55bp] (31.5,85.00)--(34.0,85.00);
+\node[anchor=east,font=\fs{7.0},text=soft] at (29.5,85.00) {50};
+\draw[gridcol,line width=.45bp] (34.0,110.50)--(198.0,110.50);
+\draw[axiscol,line width=.55bp] (31.5,110.50)--(34.0,110.50);
+\node[anchor=east,font=\fs{7.0},text=soft] at (29.5,110.50) {75};
+\draw[gridcol,line width=.45bp] (34.0,136.00)--(198.0,136.00);
+\draw[axiscol,line width=.55bp] (31.5,136.00)--(34.0,136.00);
+\node[anchor=east,font=\fs{7.0},text=soft] at (29.5,136.00) {100};
+\node[rotate=90,font=\fs{7.5},text=soft] at (10,85.0) {县占比（\%）};
+\fill[barfill] (34.35,34.00) rectangle (38.47,134.59);
+\fill[barfill] (39.17,34.00) rectangle (43.30,34.90);
+\draw[mutedgray!55!paper,dash pattern=on 1.8bp off 1.5bp,line width=.5bp] (38.82,35.00)--(66.00,58.00);
+\draw[mutedgray!55!paper,dash pattern=on 1.8bp off 1.5bp,line width=.5bp] (196.79,35.00)--(197.00,58.00);
+\fill[insetbg,rounded corners=2.2bp] (62.0,57.0) rectangle (198.0,133.0);
+\draw[axiscol!55!paper,rounded corners=2.2bp,line width=.55bp] (62.0,57.0) rectangle (198.0,133.0);
+\node[anchor=west,font=\fs{6.0},text=mutedgray] at (66.0,127.5) {右尾放大（$>2,000$，共 41 县，纵轴：县数）};
+\draw[axiscol!80!paper,line width=.45bp] (76.2,68.00)--(78.0,68.00);
+\node[anchor=east,font=\fs{5.6},text=mutedgray] at (74.8,68.00) {0};
+\draw[gridcol,line width=.35bp] (78.0,95.00)--(194.0,95.00);
+\draw[axiscol!80!paper,line width=.45bp] (76.2,95.00)--(78.0,95.00);
+\node[anchor=east,font=\fs{5.6},text=mutedgray] at (74.8,95.00) {15};
+\draw[gridcol,line width=.35bp] (78.0,122.00)--(194.0,122.00);
+\draw[axiscol!80!paper,line width=.45bp] (76.2,122.00)--(78.0,122.00);
+\node[anchor=east,font=\fs{5.6},text=mutedgray] at (74.8,122.00) {30};
+\fill[barfill] (78.30,68.00) rectangle (81.22,114.80);
+\fill[barfill] (81.82,68.00) rectangle (84.73,75.20);
+\fill[barfill] (85.33,68.00) rectangle (88.25,71.60);
+\fill[barfill] (88.85,68.00) rectangle (91.76,71.60);
+\fill[barfill] (92.36,68.00) rectangle (95.28,71.60);
+\fill[barfill] (102.91,68.00) rectangle (105.82,69.80);
+\fill[barfill] (109.94,68.00) rectangle (112.85,69.80);
+\fill[barfill] (127.51,68.00) rectangle (130.43,69.80);
+\fill[barfill] (134.54,68.00) rectangle (137.46,69.80);
+\fill[barfill] (190.78,68.00) rectangle (193.70,69.80);
+\draw[axiscol!85!paper,line width=.5bp] (78.0,122.0)--(78.0,68.0)--(194.0,68.0);
+\draw[axiscol!80!paper,line width=.45bp] (78.00,66.20)--(78.00,68.00);
+\node[anchor=north,font=\fs{5.5},text=mutedgray] at (78.00,64.80) {2k};
+\draw[axiscol!80!paper,line width=.45bp] (109.64,66.20)--(109.64,68.00);
+\node[anchor=north,font=\fs{5.5},text=mutedgray] at (109.64,64.80) {20k};
+\draw[axiscol!80!paper,line width=.45bp] (144.79,66.20)--(144.79,68.00);
+\node[anchor=north,font=\fs{5.5},text=mutedgray] at (144.79,64.80) {40k};
+\draw[axiscol!80!paper,line width=.45bp] (179.94,66.20)--(179.94,68.00);
+\node[anchor=north,font=\fs{5.5},text=mutedgray] at (179.94,64.80) {60k};
+\draw[-{Stealth[length=2.4bp,width=2.0bp]},mutedgray,line width=.5bp] (192.14,83.00)--(192.14,71.30);
+\node[anchor=east,font=\fs{5.8},text=mutedgray] at (193.64,88.00) {最大值：纽约县 66,940};
+\draw[axiscol,line width=.65bp] (34.0,136.0)--(34.0,34.0)--(198.0,34.0);
+\draw[axiscol,line width=.55bp] (34.00,31.50)--(34.00,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (34.00,29.00) {0};
+\draw[axiscol,line width=.55bp] (82.24,31.50)--(82.24,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (82.24,29.00) {20,000};
+\draw[axiscol,line width=.55bp] (130.47,31.50)--(130.47,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (130.47,29.00) {40,000};
+\draw[axiscol,line width=.55bp] (178.71,31.50)--(178.71,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (178.71,29.00) {60,000};
+\node[font=\fs{7.6},text=ink] at (116.0,10) {人口密度（人/平方英里）};
+\draw[axiscol,line width=.55bp] (243.5,34.00)--(246.0,34.00);
+\node[anchor=east,font=\fs{7.0},text=soft] at (241.5,34.00) {0};
+\draw[gridcol,line width=.45bp] (246.0,59.50)--(410.0,59.50);
+\draw[axiscol,line width=.55bp] (243.5,59.50)--(246.0,59.50);
+\node[anchor=east,font=\fs{7.0},text=soft] at (241.5,59.50) {5};
+\draw[gridcol,line width=.45bp] (246.0,85.00)--(410.0,85.00);
+\draw[axiscol,line width=.55bp] (243.5,85.00)--(246.0,85.00);
+\node[anchor=east,font=\fs{7.0},text=soft] at (241.5,85.00) {10};
+\draw[gridcol,line width=.45bp] (246.0,110.50)--(410.0,110.50);
+\draw[axiscol,line width=.55bp] (243.5,110.50)--(246.0,110.50);
+\node[anchor=east,font=\fs{7.0},text=soft] at (241.5,110.50) {15};
+\draw[gridcol,line width=.45bp] (246.0,136.00)--(410.0,136.00);
+\draw[axiscol,line width=.55bp] (243.5,136.00)--(246.0,136.00);
+\node[anchor=east,font=\fs{7.0},text=soft] at (241.5,136.00) {20};
+\fill[barfill] (252.01,34.00) rectangle (256.96,34.17);
+\fill[barfill] (257.66,34.00) rectangle (262.62,34.17);
+\fill[barfill] (263.32,34.00) rectangle (268.27,34.17);
+\fill[barfill] (268.97,34.00) rectangle (273.93,35.03);
+\fill[barfill] (274.63,34.00) rectangle (279.58,35.55);
+\fill[barfill] (280.28,34.00) rectangle (285.24,38.65);
+\fill[barfill] (285.94,34.00) rectangle (290.89,46.05);
+\fill[barfill] (291.59,34.00) rectangle (296.55,54.32);
+\fill[barfill] (297.25,34.00) rectangle (302.20,56.21);
+\fill[barfill] (302.90,34.00) rectangle (307.86,62.93);
+\fill[barfill] (308.56,34.00) rectangle (313.51,78.25);
+\fill[barfill] (314.21,34.00) rectangle (319.17,103.39);
+\fill[barfill] (319.87,34.00) rectangle (324.82,119.92);
+\fill[barfill] (325.52,34.00) rectangle (330.48,109.07);
+\fill[barfill] (331.18,34.00) rectangle (336.13,82.56);
+\fill[barfill] (336.83,34.00) rectangle (341.79,67.92);
+\fill[barfill] (342.49,34.00) rectangle (347.44,57.93);
+\fill[barfill] (348.14,34.00) rectangle (353.10,48.12);
+\fill[barfill] (353.80,34.00) rectangle (358.75,41.58);
+\fill[barfill] (359.45,34.00) rectangle (364.41,42.26);
+\fill[barfill] (365.11,34.00) rectangle (370.06,37.27);
+\fill[barfill] (370.76,34.00) rectangle (375.72,36.24);
+\fill[barfill] (376.42,34.00) rectangle (381.37,34.86);
+\fill[barfill] (382.07,34.00) rectangle (387.03,34.52);
+\fill[barfill] (387.73,34.00) rectangle (392.68,34.34);
+\fill[barfill] (393.38,34.00) rectangle (398.34,34.34);
+\fill[barfill] (404.69,34.00) rectangle (409.65,34.17);
+\draw[axiscol,line width=.65bp] (246.0,136.0)--(246.0,34.0)--(410.0,34.0);
+\draw[axiscol,line width=.55bp] (257.31,31.50)--(257.31,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (257.31,29.00) {-2};
+\draw[axiscol,line width=.55bp] (279.93,31.50)--(279.93,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (279.93,29.00) {0};
+\draw[axiscol,line width=.55bp] (302.55,31.50)--(302.55,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (302.55,29.00) {2};
+\draw[axiscol,line width=.55bp] (325.17,31.50)--(325.17,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (325.17,29.00) {4};
+\draw[axiscol,line width=.55bp] (347.79,31.50)--(347.79,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (347.79,29.00) {6};
+\draw[axiscol,line width=.55bp] (370.41,31.50)--(370.41,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (370.41,29.00) {8};
+\draw[axiscol,line width=.55bp] (393.03,31.50)--(393.03,34.00);
+\node[anchor=north,font=\fs{6.8},text=soft] at (393.03,29.00) {10};
+\node[font=\fs{7.6},text=ink] at (328.0,10) {自然对数 $\ln$(人口密度)};
+\draw[-{Stealth[length=4bp,width=3.5bp]},baraccent,line width=1.0bp] (204.0,85.0)--(228.0,85.0);
+\node[anchor=south,font=\fs{6.8}\bfseries,text=baraccent] at (216.0,88.0) {$\ln(x)$};
+\end{tikzpicture}
+\end{document}

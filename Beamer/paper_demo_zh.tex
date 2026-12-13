@@ -1,0 +1,583 @@
+% !TeX program = xelatex
+% 在本目录运行 xelatex paper_demo_zh.tex 三次，更新目录、总页数和图形定位。
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage{beamerthememidcenturymodern-zh}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usetikzlibrary{arrows.meta,positioning}
+
+% 配色可选 Kraft（砖红和暖米色）或 DeepBlue（深蓝和浅蓝）。
+\mcmTheme{Kraft}
+\AtBeginSubsection[]{}
+\mcmTitleUppercasefalse
+% 标题盒单独成行，避免重复计算内边距。
+\makeatletter
+\expandafter\patchcmd\csname beamer@@tmpl@frametitle\endcsname
+  {\vbox to 1.10cm}{\par\vbox to 1.10cm}{}{}
+\expandafter\patchcmd\csname beamer@@tmpl@frametitle\endcsname
+  {\usebeamerfont{frametitle}}{\advance\leftskip by \mcmFrameTitleLeft\usebeamerfont{frametitle}}{}{}
+\makeatother
+\pdfstringdefDisableCommands{\def\quad{ }}
+
+% 消除主题页脚 \hbox to \paperwidth 导致的 21.34pt Overfull 提示（视觉不变）
+\renewcommand{\mcmFootlineContent}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[mcmPrimaryMuted] (current page.south west)
+      rectangle ([yshift=0.06cm]current page.south east);
+    \pgfmathsetmacro{\mcmprog}{\insertframenumber / \inserttotalframenumber}%
+    \fill[mcmPrimary] (current page.south west)
+      rectangle ([xshift=\mcmprog\paperwidth,yshift=0.06cm]current page.south west);
+    \node[anchor=south east,inner sep=0pt]
+      at ([xshift=-0.4cm,yshift=0.10cm]current page.south east)
+      {{\tiny\color{mcmBlack!45}\textbf{\insertframenumber}\,/\,\inserttotalframenumber}};
+  \end{tikzpicture}%
+  \leavevmode\vbox to 0.45cm{}%
+}
+
+% 轻量视觉辅助宏（不改动 .sty 配置文件）
+\definecolor{accentRed}{HTML}{8B1E24}
+\newcommand{\hl}[1]{\textcolor{mcmPrimary}{\textbf{#1}}}
+\newcommand{\hlr}[1]{\textcolor{accentRed}{\textbf{#1}}}
+\newcommand{\chip}[2]{%
+  \begin{block}{\zhTitle{#1}}
+    \small #2
+  \end{block}%
+}
+
+\title{\zhTitle{美国县域低收入家庭子女阶级跃迁的影响因素}}
+\subtitle{\zhTitle{基于美国49州、2962个县的回归分析与跨州预测}}
+\author{\zhTitle{汪聪 \quad 刘依然 \quad 杨文韬 \quad 杜宸旭}}
+\institute{\zhTitle{线性模型课程项目}}
+\date{2026 年 12 月}
+
+\begin{document}
+
+% ==================== 封面 ====================
+\begin{frame}[plain,noframenumbering]
+  % 封面标题较长，略缩小字号，避免末字单独换行。
+  \setbeamerfont{title}{size={\fontsize{18.5}{21}},series=\bfseries}
+  \titlepage
+\end{frame}
+
+% ==================== 研究流程 ====================
+\begin{frame}{\zhTitle{研究流程}}
+  \centering
+  \includegraphics[width=\linewidth]{figures/kraft_workflow.pdf}
+\end{frame}
+
+% ==================== 目录 ====================
+\begin{frame}{\zhTitle{目录}}
+  \tableofcontents[hideallsubsections]
+\end{frame}
+
+% ====================================================================
+\section{\zhTitle{研究问题与数据预处理}}
+
+\begin{frame}{\zhTitle{研究问题}}
+  \hl{\large 核心问题：}\hl{\large 哪些县域特征与向上流动关系最密切？}
+
+  \medskip
+  E.g. 把父母家庭收入固定在全国第 25 百分位，比较各县子女成年后的平均收入排名。
+  例如，若子女平均排在第 45 百分位，就比父母高 \hl{20 个排名点}，那么子女就呈现出向上流动趋势。
+  \medskip
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \chip{1. 同州比较}{在同一州内，哪些特征最能解释县与县之间的排名差异？}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \chip{2. 跨州预测}{预测新州各县的收入排名时，回归模型预测效果如何？}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{\zhTitle{样本和原始变量}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \begin{block}{\zhTitle{样本筛选}}
+        \small
+        \renewcommand{\arraystretch}{1.35}
+        \begin{tabular}{@{}lr@{}}
+          \toprule
+          \textbf{步骤} & \textbf{县数} \\
+          \midrule
+          有成年收入数据 & 3,136 \\
+          按县代码合并三表 & 3,010 \\
+          排除县界变动的县 & 2,985 \\
+          排除缺学校经费的县 & \textbf{2,962} \\
+          \bottomrule
+        \end{tabular}
+
+        \medskip
+
+      \end{block}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{block}{\zhTitle{12 项县域特征}}
+        \small
+        \begin{itemize}
+          \item 经济就业：收入、劳动参与率、制造业占比。
+          \item 分配居住：基尼系数、收入隔离、种族隔离。
+          \item 家庭社会：单母家庭、跨阶层好友、宗教信众。
+          \item 教育与城市：生均经费、本科学历、人口密度。
+        \end{itemize}
+      \end{block}
+
+    \end{column}
+  \end{columns}
+
+  \medskip
+
+  {\footnotesize 样本覆盖 49 州的 2,962 个县。子女出生于 1978--1983 年，成年家庭收入取自 2014--2015 年。\par}
+  \smallskip
+  {\scriptsize 数据来源：
+    \href{https://opportunityinsights.org/data/}{Opportunity Atlas}、
+    \href{https://socialcapital.org/}{Social Capital Atlas} 和
+    \href{https://www.ers.usda.gov/data-products/county-level-data-sets/}{USDA ERS}。\par}
+\end{frame}
+
+\begin{frame}{\zhTitle{原始特征的分布}}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.75\textheight,keepaspectratio]{figures/kraft_raw_distributions.pdf}
+\end{frame}
+
+\begin{frame}{\zhTitle{典型右偏变量的对数变换}}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.66\textheight,keepaspectratio]{figures/kraft_density_log_compare.pdf}
+  \medskip
+  \begin{minipage}{0.96\textwidth}
+    \small 多数县人口密度低，极少数大都市县（如纽约县）拉出长右尾，偏度高达 \hl{28.10}；取自然对数后分布接近对称，偏度降至 \hl{0.18}。
+  \end{minipage}
+\end{frame}
+
+\begin{frame}{\zhTitle{变量变换与标准化}}
+  \chip{取对数 -- 减轻右偏}{  
+    如上页所示，对极端右偏的\textbf{人口密度}取自然对数有效缓解了长尾问题；
+    \textbf{县域收入}取对数是实证与计量分析中的常见处理，变换后偏度由 1.15 降至 0.04（近似为 0）；
+    另外，\textbf{生均经费}虽也有个别极值，呈现右偏，但主体处在同一量级（98\% 在 3.9--11.3 千美元），故保留原始尺度。
+  }
+  \medskip
+  \chip{标准化 -- 统一尺度}{
+    每个变量先减去均值，再除以标准差。变换后，12 项特征都以标准差为单位。
+    \[
+      Z_{ij}=\frac{X_{ij}-\bar X_j}{s_j}
+    \]
+
+  }
+\end{frame}
+
+\section{\zhTitle{回归模型构建与分析}}
+
+\begin{frame}{\zhTitle{含州固定效应的多元线性回归模型}}
+  \[
+    Y_i=\alpha_{s(i)}+\sum_{j=1}^{12}\beta_jZ_{ij}+\varepsilon_i
+    \qquad (i=1,\ldots,2962)
+  \]
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \chip{模型设定与参数估计}{
+        $Y_i$ 是县 $i$ 的子女成年后家庭收入的平均排名，父母收入固定在第 25 百分位。
+
+        \medskip
+        $Z_{ij}$ 为第 $j$ 项解释变量的标准化值。
+      }
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \chip{州截距与系数的含义}{
+        截距：由于不同州的教育制度、税收政策、经济环境等存在差异，即使两个县的12项特征完全相同，其收入流动性也可能不同。因此，每个州都有自己的截距 $\alpha_{s(i)}$。
+
+        \medskip
+        系数：比较同州、其他 11 项特征相同的县，第 $j$ 项特征每高一个标准差，子女排名平均相差 $\beta_j$ 点。
+      }
+    \end{column}
+  \end{columns}
+
+\end{frame}
+
+\begin{frame}{\zhTitle{OLS 拟合效果}}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[trim=26bp 9bp 444bp 63bp,clip,width=0.96\linewidth,height=0.68\textheight,keepaspectratio]{figures/kraft_ols_fit.pdf}
+
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \chip{样本内拟合}{
+        含州截距的模型解释了各县收入排名总变异的 \hlr{85.6\%}（$R^2=0.856$）。
+      }
+      \smallskip
+      {\small 令 $e_i=Y_i-\widehat Y_i$，$n$ 为县数。}
+      \small
+      \[
+        \begin{aligned}
+          \mathrm{MAE}&=\frac{1}{n}\sum_i |e_i|=1.687\\[3pt]
+          \mathrm{RMSE}&=\sqrt{\frac{1}{n}\sum_i e_i^2}=2.278
+        \end{aligned}
+      \]
+      平均绝对误差（MAE）约为 1.69 个排名点。均方根误差（RMSE）对大误差更敏感。
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{\zhTitle{哪些因素最能解释同州差异？}}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[trim=62bp 9bp 362bp 0bp,clip,width=\linewidth,height=0.73\textheight,keepaspectratio]{figures/kraft_ols_importance.pdf}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \small
+      \textbf{偏 $R^2$} 表示加入特征 $j$ 后，剩余变异减少的比例。
+      \[
+        R^2_{\mathrm{partial},j}=
+        \frac{\mathrm{SSE}_{-j}-\mathrm{SSE}_{\mathrm{full}}}{\mathrm{SSE}_{-j}}
+      \]
+      {\footnotesize SSE 为残差平方和。下标 $-j$ 表示去掉特征 $j$，$\mathrm{full}$ 表示保留所有特征。\par}
+      \medskip
+      \textbf{同州内，其他条件相同时}，比较特征处于第 75 和第 25 百分位的县。
+      \smallskip
+
+      \begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lr@{}}
+        \toprule
+        县域特征 & 排名差（点）\\
+        \midrule
+        单母家庭占比 & $-1.68$\\
+        跨阶层好友占比 & $+2.43$\\
+        宗教信众占比 & $+1.27$\\
+        \bottomrule
+      \end{tabular*}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{\zhTitle{重要特征解释性分析}}
+  \chip{单母家庭占比与照护时间}{
+    一位家长独自承担工作和照护时，可能很难兼顾接送和辅导功课。缺少课后支持的孩子，在升学准备上更容易遇到困难。
+  }
+  \medskip
+  \chip{跨阶层好友占比与升学就业信息}{
+    通过不同社会圈子的朋友，家庭可能更早得知助学金和实习机会。高阶层好友可能也会为子女发展提供直接帮助。
+  }
+  \medskip
+  \chip{宗教信众占比与社区互助}{
+    宗教信众占比可能反映当地社区联系的紧密程度。宗教团体组织的志愿辅导和助学活动，可以为孩子提供家庭以外的支持。
+  }
+\end{frame}
+
+\section{\zhTitle{回归诊断}}
+
+\begin{frame}{\zhTitle{共线性诊断}}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \chip{设计矩阵的秩}{
+        若某一列能由其他列线性表示，就存在完全多重共线性。
+
+        \medskip
+        设计矩阵有 61 列，包括 1 列截距、48 个州指示变量和 12 项特征。秩为 \hlr{61}。
+      }
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \chip{方差膨胀因子}{
+        将第 \(j\) 项特征对其他 11 项和州指示变量做回归，得到 \(R_j^2\)。
+        \[
+          \mathrm{VIF}_j=\frac{1}{1-R_j^2}.
+        \]
+        12 项解释变量的 VIF 为 \hl{1.79–5.11}。
+      }
+    \end{column}
+  \end{columns}
+  \medskip
+  \small 设计矩阵满列秩。部分变量有相关性，但\hl{没有明显的多重共线性}。因此，基准模型仍保留全部 12 项特征。
+\end{frame}
+
+\begin{frame}{\zhTitle{同方差诊断}}
+  \small
+  同方差假设要求各县的条件误差方差相同。令 \(f_i=\widehat Y_i-\overline{\widehat Y}\)，
+  \(r_i\) 为 OLS 残差除以其均方根。用下式检查残差平方是否随拟合值变化。
+  \[
+    r_i^2=a+b_1f_i+b_2f_i^2+u_i,
+    \qquad H_0:b_1=b_2=0.
+  \]
+  \begin{itemize}
+    \item \textbf{联合检验}\quad 令 $\hat b=(\hat b_1,\hat b_2)^\top$，$\widehat V$ 为其按州聚类的协方差估计。
+    \item \textbf{Wald 统计量}\quad $F=\hat b^\top\widehat V^{-1}\hat b/2$，实测 $F(2,48)=15.47$，$p=6.52\times10^{-6}$。
+    \item \textbf{结论}\quad 在 $5\%$ 水平下拒绝原假设。残差波动随拟合值变化，不满足同方差假设，接下来，我们使用加权回归和 Box-Cox 变换修正。
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{\zhTitle{异方差修正：Harvey-FGLS}}
+  \small 可行广义最小二乘法（FGLS）先估计各县的误差方差，再用它的倒数加权。
+  \[
+    \min_{\alpha,\beta}\sum_i w_i
+     \bigl(Y_i-\alpha_{s(i)}-Z_i^\top\beta\bigr)^2,
+    \qquad w_i=\frac{1}{\widehat{\sigma}_i^2}.
+  \]
+  \begin{enumerate}
+    \item 用含州截距的 OLS 得到残差 $e_i$ 和中心化拟合值 $f_i$。
+    \item 用 $f_i$ 和排名标准误 $s_i$ 估计误差方差。$s_i$ 由 Opportunity Atlas 提供，越小表示该县的平均排名估计越精确。
+    \[
+      \log(e_i^2+10^{-4})
+      =\gamma_0+\gamma_1\log(s_i^2)+\gamma_2f_i+\gamma_3f_i^2+u_i.
+    \]
+    \item 用新权重重新拟合回归，估计方差较小的县权重更高。
+  \end{enumerate}
+
+\end{frame}
+
+\begin{frame}{\zhTitle{异方差修正：Box--Cox 变换}}
+  \small 如果收入排名越高，残差波动也越大，可以压缩较高的排名值，让不同区间的波动更接近。
+  \medskip
+
+  \chip{变换因变量}{
+    各县的平均收入排名 $Y_i$ 都大于零。用参数 $\lambda$ 控制变换的程度。
+    \[
+      g_\lambda(Y_i)=
+      \begin{cases}
+        (Y_i^\lambda-1)/\lambda, & \lambda\ne 0,\\[2pt]
+        \log Y_i, & \lambda=0.
+      \end{cases}
+    \]
+  }
+  \medskip
+  \chip{重新拟合回归}{
+    保留州截距和 12 项特征，用极大似然法估计参数，得到 $\widehat\lambda=\textcolor{accentRed}{-0.095}$。
+  }
+\end{frame}
+
+\begin{frame}{\zhTitle{异方差修正效果}}
+  \centering
+  \includegraphics[width=0.98\textwidth,height=0.57\textheight,keepaspectratio]{figures/kraft_variance_three.pdf}
+
+  \smallskip
+  \begin{minipage}{0.96\textwidth}
+    \small 按拟合排名将县分成十组。两条深色线表示各组残差的第 10 和第 90 百分位。
+    OLS 的两条线在右侧逐渐分开。\hl{两种修正后，线间距都更稳定，异方差问题得到缓解}。
+    \smallskip
+
+  \end{minipage}
+\end{frame}
+
+\begin{frame}{\zhTitle{异方差修正效果检验}}
+  \small 对三种模型分别检验残差方差是否随拟合值变化。
+  \begin{center}
+    \renewcommand{\arraystretch}{1.36}
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      方法 & $F(2,48)$ & $p$ 值 & 残差波动比\\
+      \midrule
+      OLS & 15.47 & $<0.001$ & 1.85\\
+      Box--Cox & 1.64 & 0.205 & 1.71\\
+      Harvey-FGLS & 0.17 & 0.847 & 1.14\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  {\footnotesize 按排名标准误将县分为四组。波动比为最高组与最低组的残差均方根之比，越接近 1，两组波动越接近。\par}
+  \medskip
+  在 $5\%$ 水平下，只有 OLS 的残差方差随拟合值显著变化。
+\end{frame}
+
+\section{\zhTitle{预测效果与机器学习方法对比}}
+
+\begin{frame}{\zhTitle{训练集与测试集划分}}
+  前面的回归分析都是在全样本内做拟合，但是样本内拟合效果好并不代表样本外预测表现也好，我们需要进一步验证我们模型的\hl{稳健性与泛化性}，最后才能对模型的整体能力做出评价。因此，我们按照2:1的比例切分训练集和测试集，进一步分析模型的预测能力。
+  \medskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \chip{训练集}{
+        用 32 州的 2,008 个县训练模型。
+
+        \medskip
+        主分析按州分组，用四折交叉验证选参。
+      }
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \chip{测试集}{
+        随机留出 17 州的 954 个县作为固定测试集。
+
+        \medskip
+        按县等权计算 MAE，评价预测表现。
+      }
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{\zhTitle{岭回归、Lasso 与主成分回归}}
+  \small 即使没有严重共线性，\hl{适当引入偏差也可能降低估计方差}，从而得到更好的估计和预测效果。岭回归、Lasso 和主成分回归都是常用的有偏估计方法。
+  \medskip
+
+  令 $Z$ 为标准化特征矩阵，$L(b_0,b)=\|Y-b_0-Zb\|_2^2/(2n)$，截距 $b_0$ 不加罚。
+  \medskip
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.30\textwidth}
+      \chip{Ridge}{
+        \[
+          \min_{b_0,b}\ L(b_0,b)+\frac{\lambda}{2}\sum_j b_j^2.
+        \]
+        平方惩罚让系数整体收缩，减少估计波动。
+      }
+    \end{column}
+    \begin{column}{0.30\textwidth}
+      \chip{Lasso}{
+        \[
+          \min_{b_0,b}\ L(b_0,b)+\lambda\sum_j |b_j|.
+        \]
+        绝对值惩罚可把部分系数压到零。
+      }
+    \end{column}
+    \begin{column}{0.35\textwidth}
+      \chip{主成分回归（PCR）}{
+        \[
+          T_k=ZV_k,\qquad \widehat Y=b_0+T_k\widehat\gamma .
+        \]
+        先用 PCA 取前 \(k\) 个主成分方向 \(V_k\)，再用这些成分做 OLS。
+      }
+    \end{column}
+  \end{columns}
+
+  \medskip
+  \small 根据训练集内部的验证 MAE，选择惩罚强度 $\lambda$ 或主成分个数 $k$。
+\end{frame}
+
+\begin{frame}{\zhTitle{有偏估计结果分析}}
+  \small 以固定划分的训练集为例，比较三种方法如何改变模型。
+
+  \medskip
+  \begin{itemize}
+    \item \textbf{Ridge} 选取 \(\lambda=0.10\)。标准化斜率的 \(L_2\) 范数从 OLS 的 \(3.624\) 降至 \(3.278\)。系数整体收缩。
+    \item \textbf{Lasso} 选取 \(\lambda=0.10\)，12 项中保留 9 项。县域收入对数、学校生均经费、本科及以上占比的系数归零。
+    \item \textbf{PCR} 在这组训练州中保留 10 个成分，覆盖训练特征方差的 96.63\%。
+  \end{itemize}
+
+  \medskip
+  \footnotesize 训练集 MAE 为 OLS 2.315、Ridge 2.325、Lasso 2.331、PCR 2.317。
+\end{frame}
+
+\begin{frame}{\zhTitle{AdaBoost模型介绍}}
+  AdaBoost 使用相同的 12 项县域特征，依次训练多棵回归树，捕捉非线性关系。
+  \medskip
+  \begin{enumerate}
+    \item \textbf{拟合第一棵树}\quad 起初每个县的权重相同。
+    \item \textbf{更新样本权重}\quad 上一轮预测误差较大的县，相对权重提高。下一棵树更关注这些县。
+    \item \textbf{合并预测}\quad 误差较小的树获得更高权重。对每个县，取各棵树预测值的\hl{加权中位数}。
+  \end{enumerate}
+  % 直接用 TikZ 绘制。左侧条高是县的相对权重，右侧展示三棵树对同一县的预测。
+  \par\medskip
+  {\centering
+  \begin{tikzpicture}[
+    x=1cm,y=1cm,font=\footnotesize,inner sep=1pt,
+    flow/.style={-{Stealth[length=4pt,width=4pt]},line width=.7pt,draw=mcmPrimary},
+    rule/.style={draw=mcmPrimary!40!mcmBg,line width=.48pt},
+    branch/.style={line width=.76pt,line cap=round,line join=round}
+  ]
+    % 同一批县，上一轮 C 县的预测误差较大。
+    \foreach \shiftx/\roundname in {0/第 1 轮权重,4.06/第 2 轮权重}{
+      \begin{scope}[xshift=\shiftx cm]
+        \node at (.84,1.75) {\roundname};
+        \draw[rule] (-.27,.23) -- (1.95,.23);
+        \foreach \pos/\county in {0/A,1/B,2/C,3/D}{
+          \pgfmathsetmacro{\xc}{.56*\pos}
+          \pgfmathsetmacro{\hh}{\shiftx==0 ? .64 : (\pos==2 ? 1.12 : .48)}
+          \ifnum\pos=2
+            \fill[mcmPrimary] (\xc-.145,.24) rectangle ++(.29,\hh);
+            \node[text=mcmPrimary,font=\bfseries\footnotesize] at (\xc,0) {\county};
+          \else
+            \fill[mcmPrimary!38!mcmPrimaryFg] (\xc-.145,.24) rectangle ++(.29,\hh);
+            \node at (\xc,0) {\county};
+          \fi
+        }
+      \end{scope}
+    }
+    \draw[flow] (2.13,.82) -- (3.62,.82);
+    \node at (2.87,1.15) {C 县误差大};
+    \node[text=mcmPrimary] at (2.87,.50) {权重提高};
+    \draw[rule] (6.39,-.12) -- (6.39,1.91);
+    % 对同一个县，按预测值排序后，累计树权重在 43 处超过一半。
+    \node[anchor=east,font=\scriptsize,text=mcmBlack!68] at (7.84,1.5) {预测示例};
+    \node[anchor=east] at (7.84,.71) {预测排名};
+    \node[anchor=east] at (7.84,.14) {树权重};
+    \foreach \tx/\pred/\wt/\tone in {8.44/40/20/mcmBlack!70,9.70/43/35/mcmPrimary,10.96/48/45/mcmBlack!70}{
+      \begin{scope}[xshift=\tx cm]
+        \draw[branch,\tone] (0,1.81) -- (-.20,1.52) (0,1.81) -- (.20,1.52)
+                            (-.20,1.52) -- (-.34,1.24) (-.20,1.52) -- (-.06,1.24)
+                            (.20,1.52) -- (.06,1.24) (.20,1.52) -- (.34,1.24);
+        \foreach \sx/\sy in {0/1.81,-.20/1.52,.20/1.52}
+          \fill[\tone] (\sx,\sy) circle[radius=1.65pt];
+        \foreach \lx in {-.34,-.06,.06,.34}
+          \filldraw[fill=mcmBg,draw=\tone,line width=.7pt] (\lx,1.24) circle[radius=1.35pt];
+        \node[text=\tone,font=\small\bfseries] at (0,.71) {\pred};
+        \node[text=\tone] at (0,.14) {\wt\%};
+      \end{scope}
+    }
+    \draw[flow] (11.53,.88) -- (12.28,.88);
+    \node at (13.24,1.42) {加权中位数};
+    \node[font=\Large\bfseries,text=mcmPrimary] at (13.24,.82) {43};
+    \node[font=\scriptsize] at (13.24,.16) {累计权重 $55\%$};
+  \end{tikzpicture}\par}
+  \medskip
+  \chip{训练集内选参}{
+    用四折验证比较树深、叶节点最少样本数、学习率、损失函数和迭代轮数。主结果采用验证 MAE 最低的配置。
+  }
+\end{frame}
+
+\begin{frame}{\zhTitle{样本外预测表现}}
+  \centering
+  \renewcommand{\arraystretch}{1.15}
+  \begin{tabular}{@{}l@{\hspace{2.5em}}r@{}}
+    \toprule
+    \textbf{模型} & \textbf{测试集 MAE $\downarrow$}\\
+    \midrule
+    OLS & 1.970\\
+    Lasso & 2.014\\
+    Ridge & 2.017\\
+    PCR & 1.978\\
+    Harvey-FGLS & 2.038\\
+    Box--Cox & \hlr{1.938}\\
+    AdaBoost & 2.004\\
+    \bottomrule
+  \end{tabular}
+  \medskip
+
+  \small 测试集上，Box--Cox 回归的 MAE 最低，AdaBoost 比 OLS 高 \hl{0.034 点}。
+\end{frame}
+
+\begin{frame}{\zhTitle{机器学习方法无法带来显著提升}}
+  \centering
+  {\small MAE 差值 $=$ AdaBoost 的 MAE $-$ 各回归模型的 MAE。负值表示 AdaBoost 更准。\par}
+  \smallskip
+  \includegraphics[width=0.90\textwidth,height=0.55\textheight,keepaspectratio]{figures/kraft_ada_mae_test.pdf}
+
+  \begin{minipage}{0.96\textwidth}
+    \small 与 OLS 相比，测试集 MAE 差值的 95\% 区间为 $[-0.127,0.172]$。区间跨零，差异不显著，AdaBoost 并没有带来显著提升。
+    \smallskip
+
+    \footnotesize 横线为 95\% 置信区间。对同一批县的预测误差按州配对重抽样 30,000 次（Bootstrap）。
+  \end{minipage}
+\end{frame}
+
+\section{\zhTitle{结论}}
+
+\begin{frame}{\zhTitle{研究结论}}
+  \chip{核心问题：哪些县域特征与向上流动关系最密切？}{
+    单母家庭占比的偏 $R^2$ 最高（14.1\%），与子女收入排名负相关。跨阶层好友占比（11.0\%）和宗教信众占比（8.3\%）与排名正相关。
+    
+    促使县域家庭子女向上流动的最明显的正向因素是跨阶层好友占比。这是符合我们直观常识的，跨阶层联系可能拓宽家庭获取教育和就业信息的渠道，甚至为子女未来就业提供直接帮助。
+  }
+  \medskip
+  \chip{同州比较}{
+    其他特征相同时，跨阶层好友占比每高 5 个百分点，子女排名平均高 \hlr{1.03 点}。在回归诊断中，我们诊断出了异方差问题，用FGLS和Box-Cox变换进行修正后，异方差问题获得显著缓解。
+  }
+  \medskip
+  \chip{跨州预测}{
+    测试集上，Box--Cox 回归表现最好。
+    样本外预测中，机器学习方法并没有带来显著提升。因此，本项目研究的数据与问题无需使用机器学习方法来获取显著增量，\hl{使用回归分析模型能够在保留可解释性的同时，获得优越的拟合效果和预测表现}。
+  }
+\end{frame}
+
+\begin{frame}[plain,noframenumbering]
+  \centering
+  {\Huge\color{mcmPrimary}\zhTitle{谢谢倾听！}}
+\end{frame}
+
+\end{document}

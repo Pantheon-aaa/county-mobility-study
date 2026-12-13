@@ -1,0 +1,58 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthememidcenturymodern-zh}[Chinese Midcenturymodern Beamer setup]
+
+% 从国家奖学金答辩稿提取。用 XeLaTeX 编译。
+\RequirePackage[fontset=none]{ctex}
+\RequirePackage{beamerthememidcenturymodern}
+
+% 按原目录解压时使用 fonts/，上传时若目录被展开则使用项目根目录。
+\newcommand*{\mcm@fontpath}{./}
+\IfFileExists{./fonts/Huiwen-mincho.otf}
+  {\renewcommand*{\mcm@fontpath}{./fonts/}}{}
+
+% 中文正文用 Fandol 宋体，中文标题用汇文明朝体。
+\setCJKmainfont[Path=\mcm@fontpath,BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\setCJKsansfont[Path=\mcm@fontpath,BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\setCJKmonofont[Path=\mcm@fontpath,BoldFont=FandolSong-Bold.otf]{FandolSong-Regular.otf}
+\newCJKfontfamily\mcmChineseTitleFont[
+  Path=\mcm@fontpath,
+  BoldFont=Huiwen-mincho.otf
+]{Huiwen-mincho.otf}
+\newcommand{\zhTitle}[1]{\texorpdfstring{{\mcmChineseTitleFont #1}}{#1}}
+
+% 西文标题与正文共用本地的 TeX Gyre Pagella 字族。
+\setsansfont[
+  Path=\mcm@fontpath,
+  Extension=.otf,
+  UprightFont=*-regular,
+  BoldFont=*-bold,
+  ItalicFont=*-italic,
+  BoldItalicFont=*-bolditalic
+]{texgyrepagella}
+\let\mcmTitleFont\sffamily
+\mcmTheme{DeepBlue}
+
+% 沿用答辩稿的进度条和页码。
+\renewcommand{\mcmFootlineContent}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[mcmPrimaryMuted] (current page.south west)
+      rectangle ([yshift=0.06cm]current page.south east);
+    \pgfmathsetmacro{\mcmprog}{\insertframenumber / \inserttotalframenumber}%
+    \fill[mcmPrimary] (current page.south west)
+      rectangle ([xshift=\mcmprog\paperwidth,yshift=0.06cm]current page.south west);
+    \node[anchor=south east,inner sep=0pt]
+      at ([xshift=-0.4cm,yshift=0.10cm]current page.south east)
+      {{\tiny\color{mcmBlack!45}\textbf{\insertframenumber}\,/\,\inserttotalframenumber}};
+  \end{tikzpicture}%
+  \leavevmode\hbox to \paperwidth{\vbox to 0.45cm{}\hss}%
+}
+
+% 只替换章节页的文字，保留原版式。
+\expandafter\patchcmd\csname beamer@@tmpl@section page\endcsname
+  {\MakeUppercase{Section}\ \insertsectionnumber}
+  {第~\insertsectionnumber~节}{}{}
+\expandafter\patchcmd\csname beamer@@tmpl@subsection page\endcsname
+  {\MakeUppercase{Section}}{小节}{}{}
+
+\AtBeginSection[]{\begin{frame}[plain]\sectionpage\end{frame}}
+\AtBeginSubsection[]{\begin{frame}[plain]\subsectionpage\end{frame}}

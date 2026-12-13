@@ -1,0 +1,281 @@
+% !TeX program = xelatex
+% 县域收入流动研究流程。运行 xelatex kraft_workflow.tex 即可生成独立矢量图。
+% Beamer 正文可直接引用已编译的 figures/kraft_workflow.pdf。
+% 视觉参考：自动字幕示范论文，C3_两种风险排序模块。
+% 数据核对：refine/结果/analysis_sample.csv 和 analysis/revision-20261213-165952/fixed_17_states.csv。
+% 模型图标仅示意方法。上支使用全样本，预测支在训练折内估计预处理参数。
+\documentclass[tikz,border=0bp]{standalone}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{amsmath}
+\usetikzlibrary{arrows.meta}
+% 与自动字幕论文的 figure_style.py 共用 Matplotlib 字体及正文笔画粗细。
+% 在其他电脑上缺少该目录时，改用 TeX Live 自带的同名字体。
+\newcommand{\MLfontpath}{D:/python/py312/Lib/site-packages/matplotlib/mpl-data/fonts/ttf/}
+\IfFileExists{\MLfontpath DejaVuSans.ttf}
+  {\setmainfont{DejaVuSans.ttf}[Path=\MLfontpath,UprightFeatures={FakeBold=0.45},BoldFont=DejaVuSans-Bold.ttf]}
+  {\setmainfont{DejaVuSans.ttf}[UprightFeatures={FakeBold=0.45},BoldFont=DejaVuSans-Bold.ttf]}
+\setCJKmainfont{FandolSong-Regular.otf}[Script=Default,BoldFont=FandolSong-Bold.otf]
+\definecolor{paper}{HTML}{F8F6F2}
+\definecolor{brick}{HTML}{9C4732}
+\definecolor{red}{HTML}{8B1E24}
+\definecolor{ink}{HTML}{492C28}
+\definecolor{soft}{HTML}{69473C}
+\definecolor{line}{HTML}{754134}
+\definecolor{sand}{HTML}{EBD2AA}
+\definecolor{rust}{HTML}{B45336}
+\definecolor{copper}{HTML}{A0472C}
+\definecolor{gold}{HTML}{C3854D}
+\definecolor{rose}{HTML}{F8E4E1}
+\definecolor{roseborder}{HTML}{CE9992}
+\definecolor{peach}{HTML}{F9EBDE}
+\definecolor{cream}{HTML}{FFF9ED}
+\definecolor{countyedge}{HTML}{C6A170}
+\definecolor{methodedge}{HTML}{C99885}
+\definecolor{wine}{HTML}{972F34}
+\definecolor{strip}{HTML}{F4EAE3}
+\definecolor{stripedge}{HTML}{D4B9A7}
+\definecolor{shadow}{HTML}{E3CAC0}
+\definecolor{sky}{HTML}{EDDBCE}
+\definecolor{hair}{HTML}{543632}
+\definecolor{skin}{HTML}{F9D3AD}
+\definecolor{roof}{HTML}{BE5345}
+\definecolor{window}{HTML}{FFE6B2}
+\definecolor{blush}{HTML}{F1C2B8}
+\definecolor{lightred}{HTML}{FEF6F4}
+\newcommand{\fs}[1]{\fontsize{#1bp}{#1bp}\selectfont}
+% 横纵坐标按 PDF bp 计。统一控制大框、压边标题签、双行标注。
+\newcommand{\panel}[6]{%
+  \draw[fill=#3,draw=#4,rounded corners=6bp,line width=.65bp]
+    (#1,54) rectangle (#2,142);
+  \begin{scope}[shift={({(#1+#2)/2},142)}]
+    \fill[shadow,rounded corners=2.5bp] (-29.5,-9.3) rectangle (32.5,5.7);
+    \draw[fill=#5,draw=ink,rounded corners=2.5bp,line width=.65bp]
+       (-31,-7.5) rectangle (31,7.5);
+    \node[font=\fs{9.1}\bfseries] at (0,.25) {#6};
+  \end{scope}}
+\newcommand{\rowtext}[5]{%
+  \node[font=\fs{8.55}\bfseries,text=#3] at (#1,{#2+5.4}) {#4};
+  \node[font=\fs{7.65},text=ink] at (#1,{#2-5.5}) {#5};}
+\newcommand{\glyphcard}[5][fill=white]{%
+  \begin{scope}[shift={(#2,0)}]
+    \path[rounded corners=3.6bp,#1] (-22.8,4.5) rectangle (22.8,39.5);
+    \node[font=\fs{7.7},text=ink] at (0,20.25) {#3};
+    \node[font=\fs{7.1},text=soft] at (0,10.9) {#4};
+    \begin{scope}[shift={(0,31.3)},color=brick,draw=brick,line width=.77bp]
+      #5
+    \end{scope}
+  \end{scope}}
+\begin{document}
+\begin{tikzpicture}[x=1bp,y=1bp,line join=round,line cap=round,
+  every node/.style={inner sep=0pt,outer sep=0pt,text=ink},
+  flow/.style={-{Stealth[length=3.4bp,width=3.25bp]},line width=.79bp},
+  upper/.style={draw=copper},lower/.style={draw=wine},
+  axis/.style={line width=.48bp,draw=methodedge},
+  outline/.style={draw=ink,line width=.61bp}]
+\path[use as bounding box] (0,0) rectangle (424,196);
+\fill[paper] (0,0) rectangle (424,196);
+
+% 情境：同样的父母收入起点，孩子在不同的县长大。
+\node[anchor=west,font=\fs{10.35}\bfseries] at (2,184.6)
+  {父母收入处于全国\textcolor{red}{第 25 百分位}时，};
+\node[anchor=west,font=\fs{10.65}\bfseries] at (2,167.8)
+  {哪些\textcolor{red}{县域特征}与子女成年后的收入排名最相关？};
+
+% 小镇街景。坐标以街道为基线，远景、学校、住宅与人物分层绘制。
+\begin{scope}[shift={(243,156.5)},outline]
+  \fill[sky!64!paper] (1,0)
+     .. controls (13,9) and (28,10) .. (49,6)
+     .. controls (70,2) and (97,20) .. (127,12)
+     .. controls (142,9) and (156,12) .. (177,0) -- cycle;
+  \fill[window] (143,25) circle (9.3);
+  \foreach \cx/\cy/\k in {8/24/.85,97/30/.72,155/22/.70}{
+    \begin{scope}[shift={(\cx,\cy)},scale=\k]
+      \draw[draw=countyedge,fill=white,line width=.6bp]
+        (0,0) .. controls (-.4,2.4) and (2,3.7) .. (4.3,3)
+        .. controls (5.6,8.2) and (12.8,7.2) .. (13.1,3.1)
+        .. controls (16.2,4.4) and (18,2.4) .. (18.3,0) -- cycle;
+    \end{scope}}
+  \foreach \cx/\cy in {55/27,61/31,123/27}{
+    \draw[line width=.59bp,draw=line] (\cx,\cy) ++(-2,.9) to[bend left=18] ++(2,-.9) to[bend left=18] ++(2,1.35);}
+  % 远处的楼房和道路
+  \foreach \bx/\bh/\bw in {46/10/10,52/18/8,60/12/7,90/13/10,99/19/9,108/15/11,116/10/7}{
+    \filldraw[draw=stripedge,fill=sky,line width=.44bp]
+      (\bx,0) rectangle ++(\bw,\bh);
+    \foreach \r in {2,5,8}
+      \foreach \c in {1.8,4.5}
+        \fill[white] ({\bx+\c},{\bh-\r-1}) rectangle ++(1.45,1.7);}
+  \draw[draw=methodedge,line width=.7bp] (0,0)--(179.5,0);
+  % 校舍与钟楼
+  \draw[fill=cream] (16,.2) rectangle (49,12.7);
+  \draw[fill=roof] (14,12.7)--(17.5,17)--(47,17)--(51,12.7)--cycle;
+  \draw[fill=sand] (26.1,14) rectangle (39,23.6);
+  \draw[fill=brick] (24.5,23.6)--(32.55,29.8)--(40.6,23.6)--cycle;
+  \draw (32.55,29.8)--(32.55,37.7);
+  \draw[fill=roof,line width=.45bp] (32.65,37.5)--(39.5,35.65)--(32.65,33.9)--cycle;
+  \draw[fill=white,line width=.5bp] (32.55,19.5) circle (2.55);
+  \draw[line width=.5bp] (32.55,21.17)--(32.55,19.5)--(33.7,18.9);
+  \foreach \x in {18.3,23,39.1,43.8}{
+     \draw[fill=window,line width=.51bp] (\x,4) rectangle ++(2.9,5.6);
+     \draw[line width=.4bp] (\x,7.1)--++(2.9,0);}
+  \draw[fill=peach] (26.6,.2) rectangle (38.5,13.8);
+  \draw[fill=roof] (25.4,13.1)--(32.55,16.3)--(39.7,13.1)--cycle;
+  \draw[fill=brick] (29.6,.2) rectangle (35.5,9.4);
+  \draw[draw=peach,line width=.45bp] (32.55,.7)--(32.55,9);
+  % 住宅
+  \foreach \hx/\hy/\hc in {108/0/blush,139/3/sand}{
+    \begin{scope}[shift={(\hx,0)}]
+      \draw[fill=\hc!65!white] (0,.2) rectangle (25,{11+\hy});
+      \draw[fill=\hc!55!white] (0,{11+\hy})--(11,{19+\hy})--(25,{11+\hy})--cycle;
+      \draw[fill=cream] (17,{14+\hy}) rectangle (20,{21+\hy});
+      \draw[fill=roof] (-1.9,{11+\hy})--(11,{21+\hy})--(27,{11+\hy})--(25.4,{9.5+\hy})--(11,{18+\hy})--(-.35,{9.5+\hy})--cycle;
+      \draw[fill=paper] (11,{13.6+\hy}) circle (1.65);
+      \draw[fill=brick] (9.1,.2) rectangle (13.2,8.4);
+      \fill[cream] (12.1,4.1) circle (.42);
+      \foreach \wx in {2.6,17.25}{
+        \draw[fill=window,line width=.5bp] (\wx,4.25) rectangle ++(4.15,4.95);
+        \draw[line width=.38bp] (\wx,6.75)--++(4.15,0) (\wx,4.25)++(2.075,0)--++(0,4.95);}
+    \end{scope}}
+  % 林荫
+  \foreach \tx/\ts/\tc in {9/.84/sand,52/1/blush,102/.77/sand,136/.91/blush,169/1.08/sand}{
+    \begin{scope}[shift={(\tx,0)},scale=\ts]
+      \draw[fill=\tc] (0,6) .. controls (-10,6) and (-6,15) .. (-4.5,18)
+        .. controls (-2,25.8) and (2,25.5) .. (4.5,18)
+        .. controls (6,14.2) and (9,6) .. (0,6) -- cycle;
+      \draw (0,.2)--(0,16.8) (-3.6,13.4)--(0,10.6)--(3.2,13.4);
+    \end{scope}}
+  % 牵手的家长与背书包的孩子
+  \begin{scope}[shift={(72,0)},line width=.69bp]
+    \draw[fill=hair] (-4.25,14.4)--(-3.75,1.5)--(-1.25,1.5)--(.1,10.2)
+      --(2.5,1.55)--(5.25,1.55)--(4.65,14.4)--cycle;
+    \draw[fill=red] (-4,2.3)--(-1.2,2.3)--(.65,.8)--(.65,.15)--(-4,.15)--cycle;
+    \draw[fill=red] (2.65,2.3)--(5.4,2.3)--(7.5,.85)--(7.5,.15)--(2.65,.15)--cycle;
+    \draw[fill=skin] (-1.85,26.8) rectangle (1.8,31.8);
+    \draw[fill=skin] (0,32.1) circle (4.7);
+    \draw[fill=hair] (-4.6,30) .. controls (-7.3,36.9) and (1.3,40.2) .. (4.45,34.9)
+       .. controls (4.65,32.3) and (1.5,34.4) .. (-.1,33.6)
+       --(-1.8,31.5)--(-2.8,31.5)--(-3.1,29.6)--cycle;
+    \fill[ink] (2.65,32) circle(.44);
+    \draw[line width=.43bp] (1.9,29.6) to[bend right=20] (3.05,29.75);
+    \draw[fill=roof] (-5.4,13.1)--(-4.8,21.9)--(-5.2,18.3)--(-7.65,18.65)
+       --(-6,24.85) to[bend right=18] (-1.9,27.85) to[bend right=57] (1.95,27.85)
+       to[bend left=18] (5.05,25.65)--(7.65,20.6)--(10.85,16.85)
+       --(8.85,14.9)--(4.05,19.8)--(5.38,13.1)--cycle;
+    \draw[fill=skin] (-7.65,18.65)--(-5.2,18.3)--(-5.5,14.4)
+       .. controls (-5.8,12.2) and (-8.26,12.3) .. (-8.05,14.9)--cycle;
+    \draw[fill=skin] (8.9,14.95)--(10.9,16.9)--(12.45,15)
+       .. controls (13.9,13.6) and (11.75,11.1) .. (10.35,13.35)--cycle;
+    \draw[fill=brick] (14.4,9.1)--(14.75,1.3)--(16.45,1.3)--(17.75,6.5)
+       --(19.3,1.3)--(21.15,1.3)--(21.3,9.1)--cycle;
+    \draw[fill=ink] (14.5,1.8)--(16.55,1.8)--(17.65,.2)--(14.6,.2)--cycle
+       (19,1.8)--(21.15,1.8)--(22.6,.2)--(19.2,.2)--cycle;
+    \draw[fill=skin] (17.8,21.1) circle (3.75);
+    \draw[fill=hair] (14.2,20.75) .. controls (12,26.4) and (22.8,27.6) .. (21.5,20.1)
+       --(19.9,20.35)--(18.7,22.55)--(16.7,21.7)--(17.2,22.85)--cycle;
+    \fill[ink] (15.9,20.4) circle (.38);
+    \draw[fill=red,rounded corners=1.3bp] (19.45,8.55) rectangle (24.3,16.2);
+    \draw[fill=window] (13.8,8.1)--(14.4,13.25)--(12.7,12.1)--(10.85,14.15)
+      --(14.75,17.2) to[bend left=14] (20.3,17.2)--(22.15,8.1)--cycle;
+    \draw[fill=skin] (18.4,12.15)--(20.55,12.45)--(20.85,9.6)
+       .. controls (20.8,7.9) and (18.85,7.9) .. (18.7,9.4)--cycle;
+    \draw[draw=red,line width=.95bp] (19.5,16.85) to[bend right=18] (21.5,11.4);
+  \end{scope}
+\end{scope}
+
+% 同一批县分两路分析。左右箭头保持在各行内，不把全样本估计传给预测模型。
+\panel{1}{88}{cream}{countyedge}{sand!86!white}{县域样本}
+\panel{100}{198}{lightred}{roseborder}{blush!75!white}{研究设计}
+\panel{210}{308}{peach!48!white}{methodedge}{sand!60!blush}{模型分析}
+\panel{320}{423}{lightred}{roseborder}{blush}{诊断与评价}
+\node[font=\fs{9.05}\bfseries,text=brick] at (44.5,119.5) {49 州\hspace{.34em}·\hspace{.34em}2,962 县};
+\draw[draw=countyedge,line width=.5bp] (9.7,108.5)--(79.3,108.5);
+\foreach \yy/\lab/\value in {93/X/12 项县域特征,71/Y/子女收入排名均值}{
+   \fill[brick] (13.3,\yy) circle (5.65);
+   \node[text=white,font=\fs{7.35}\bfseries] at (13.3,\yy) {\lab};
+   \node[anchor=west,font=\fs{7.75}] at (22,\yy) {\value};}
+
+\foreach \xx/\ww in {106/86,216/86,326/91}{
+   \fill[peach,rounded corners=3.6bp] (\xx,101) rectangle ++(\ww,29);
+   \fill[rose,rounded corners=3.6bp] (\xx,63) rectangle ++(\ww,29);}
+\rowtext{149}{115.5}{copper}{同州比较}{州固定效应 OLS}
+\rowtext{149}{77.5}{red}{跨州预测}{\fs{7.1}2:1 划分训练集与测试集}
+\rowtext{259}{115.5}{copper}{特征重要性}{回归系数与偏 R²}
+\rowtext{259}{77.5}{red}{训练集内拟合}{按州四折验证选参}
+\rowtext{380}{115.5}{copper}{异方差修正}{FGLS 与 Box–Cox}
+\rowtext{380}{77.5}{red}{样本外误差}{测试集 MAE}
+
+% 诊断与样本外评分
+\begin{scope}[shift={(337.5,115.5)},draw=copper]
+  \draw[line width=.95bp,fill=cream] (-1.2,1.35) circle (5.15);
+  \draw[line width=1.35bp] (2.46,-2.31)--(7.2,-7.05);
+  \foreach \xx/\yy in {-4/1.5,-2.5/2.1,-2.1/.65,-.2/2.4,.1/.2,1.55/3.25,1.45/1.4,1.45/-.65}
+    \fill[copper] (\xx,\yy) circle (.48);
+\end{scope}
+\begin{scope}[shift={(338,77.5)},draw=wine,line width=.82bp]
+  \fill[cream,rounded corners=1.2bp] (-6,-5.5) rectangle (6,5.5);
+  \draw[line width=.78bp] (-6,5.5)--(-6,-5.5)--(6,-5.5);
+  \draw[draw=wine!55!rose,line width=.65bp,dash pattern=on 1.4bp off 1.2bp] (-5,-4.2)--(5.2,4.6);
+  \foreach \x/\y/\yh in {-3.5/-.5/-2.9,-1.2/-3.2/-.9,1.5/3.6/1.4,3.9/1.1/3.5}{
+    \draw[line width=.72bp] (\x,\y)--(\x,\yh);
+    \fill[wine] (\x,\y) circle (1.05);
+  }
+\end{scope}
+\draw[draw=line,line width=.79bp] (88,96.5)--(94,96.5);
+\draw[flow,upper] (94,96.5)|-(105.5,115.5);
+\draw[flow,lower] (94,96.5)|-(105.5,77.5);
+\fill[line] (94,96.5) circle (1.23);
+\foreach \x in {192,302}{
+  \draw[flow,upper] (\x,115.5)--++(23.45,0);
+  \draw[flow,lower] (\x,77.5)--++(23.45,0);}
+
+% 七种模型均在相同的测试县上评分，底部整条模型带只与预测分支相连。
+\draw[draw=stripedge,fill=strip,rounded corners=5bp,line width=.65bp]
+   (1,1) rectangle (423,43);
+\node[font=\fs{8.7}\bfseries,text=brick] at (36.5,28.35) {七种模型};
+\node[font=\fs{7.65},text=soft] at (36.5,15.5) {12 项特征};
+\draw[flow,lower] (271,43)--(271,48.8)--(259,48.8)--(259,62.9);
+
+\glyphcard{96}{OLS}{最小二乘}{
+  \draw[axis] (-8,5.3)--(-8,-5.2)--(8,-5.2);
+  \draw (-7,-3.8)--(7.8,4.15);
+  \foreach \x/\y in {-5.7/-2,-3.8/-3.6,-1/1.45,1.25/-.85,3.3/3.25,6.1/1.65}
+    \fill[brick] (\x,\y) circle (.87);}
+\glyphcard{146}{Lasso}{变量选择}{
+  \draw[axis] (-9,0)--(9,0);
+  \foreach \x/\y in {-7.3/4.8,-3.65/0,0/-3.95,3.65/0,7.3/2.8}{
+    \draw (\x,0)--(\x,\y);
+    \ifdim\y pt=0pt \draw[fill=white,line width=.55bp] (\x,0) circle (.9);
+    \else \fill[brick] (\x,\y) circle (1.01);\fi}}
+\glyphcard{196}{Ridge}{系数收缩}{
+  \draw[axis] (-8,0)--(8.6,0);
+  \foreach \y in {5,2.1,-2.2,-5}{
+    \draw (-7.8,\y) .. controls (-4.5,\y) and (-.85,{.11*\y}) .. (7.5,{.07*\y});}}
+\glyphcard{246}{PCR}{主成分回归}{
+  \begin{scope}[rotate=23]
+    \draw[draw=methodedge,line width=.6bp,fill=peach] (0,0) ellipse (7.8 and 3.07);
+    \draw[draw=gold,line width=.63bp] (0,-4.65)--(0,4.65);
+    \draw[-{Stealth[length=2.5bp,width=2.3bp]}] (-9.2,0)--(10.45,0);
+    \foreach \x/\y in {-5/1,-3/-1.2,.1/1.6,1.6/-1.3,4.6/.8}
+      \fill[brick] (\x,\y) circle (.62);
+  \end{scope}}
+\glyphcard{296}{FGLS}{逆方差加权}{
+  \draw[draw=methodedge,line width=.72bp] (-8,-4.1)--(8,4.35);
+  \foreach \x/\y/\r in {-6.4/-2.5/1.55,-4.8/2.2/.55,-1.55/-1.52/1.12,1.2/1.7/1.3,3.5/-3.8/.5,6.5/3.45/1.58}
+    \draw[fill=peach,line width=.67bp] (\x,\y) circle (\r);}
+% 固定测试集上，Box–Cox 的 MAE 最低（1.938）。
+\glyphcard[fill=blush!66!white,draw=red,line width=.95bp]{346}
+  {\textcolor{red}{\textbf{Box–Cox}}}{\textcolor{red}{幂变换}}{
+  \draw[axis] (-8,5.3)--(-8,-5.2)--(8,-5.2);
+  \draw[draw=methodedge,line width=.54bp,dash pattern=on 1.45bp off 1.45bp] (-7.55,-4.9)--(7.9,4.8);
+  \draw[draw=red,line width=1bp] (-7.3,-4.6) .. controls (-6.3,2.7) and (1.3,3.8) .. (7.9,4.8);}
+\glyphcard{396}{AdaBoost}{逐轮调权}{
+  \foreach \x in {-7.4,0,7.4}{
+    \begin{scope}[shift={(\x,0)},line width=.64bp]
+      \draw (-1.88,1.5)--(0,4.45)--(1.88,1.5);
+      \draw[fill=white] (0,4.45) circle (.84);
+      \foreach \d in {-1.88,1.88}\fill[brick] (\d,1.5) circle (.66);
+      \draw (0,.75)--(0,-1.25);
+      \draw (0,-3.1) circle (1.82) (-.85,-3.1)--(.85,-3.1) (0,-3.95)--(0,-2.25);
+    \end{scope}}
+  \foreach \x in {-5.4,2}\draw[-{Stealth[length=1.85bp,width=1.95bp]},line width=.55bp] (\x,-3.1)--++(3.48,0);}
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,17 @@
+# LaTeX build artifacts
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.vrb
+missfont.log
+
+# macOS / Editor
+.DS_Store
